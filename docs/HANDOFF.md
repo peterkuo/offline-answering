@@ -24,16 +24,32 @@
 - 授權與素材詳見 `docs/RIGHTS.md`；全部程式、SVG、圖示產生器與 Web Audio 音效均為原創 MIT。
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/offline-answering`（公開，`main` 分支）
-- Pages 來源：`main` 根目錄 `/`
+- 儲存庫：`https://github.com/peterkuo/offline-answering`（公開，`main` 分支，首版推送提交 `2854633ea479be84f13c7dd475680f949fe27597`）
+- Pages 來源：`main` 根目錄 `/`（`https_enforced: true`）
 - 正式網址：`https://peterkuo.github.io/offline-answering/`
+- Pages 建置回條：`gh api repos/peterkuo/offline-answering/pages/builds/latest` 回報 `status: "built"`、`commit: "2854633ea479be84f13c7dd475680f949fe27597"`、`error: null`。
 - 備註：目前本機 `gh` OAuth token 未含 `workflow` scope，首版推送已移除 `.github/workflows/verify.yml`（本機與發布前仍完整執行 `node --test tools/verify.mjs`、`stability-lint`、`stability-smoke`）。
 
-## 本次狀態（已建倉，正在推送並啟用 Pages）
+## 共用 webApps.html 與 GitHub 公開 webApps 目錄狀態
+- Local 測試清單（`webApps.html`）：已登記 `offline-answering`（顯示名「離線答錄機」）並執行 `--refresh`。
+- GitHub 公開目錄（`webApps`）：已透過 `publish-app.mjs offline-answering --sync --queue`（避免受本機 `github.io` 連線逾時與 `webApps` 並行搶鎖影響）送入 `directory_queue` 投遞箱，待 `webApps` 專屬窗口執行 `flush` 合併上線；建議公開目錄同步加上 `Beta` 標籤。
+
+## 統計、搜尋驗證及索引狀態
+- GoatCounter：程式已內建固定端點 `/offline-answering/`（僅正式站線上頂層可見時送出一次，排除網址參數、片段與輸入）；尚未於後台查驗入帳。
+- Google Search Console：尚未設定驗證標籤（首版不沿用其他網站驗證碼）。
+
+## 已測項目與結果、實機待測項目
 - `node tools/icons.mjs`：已產生原創極簡雙捲盤卡帶圖示（`180`/`192`/`512` PNG）。
 - `node tools/offline.mjs`：已產生可獨立離線執行的 `offline.html`。
 - `node --test tools/verify.mjs`：20/20 通過（含零留存靜態守衛、18 語系、`directory-names.json`、R042 `#otherApps` 與意見箱白名單、`site.js` 更新防護）。
 - `node ../webapp-kit/tools/stability-lint.mjs offline-answering --strict`：PASS（0 error, 0 warn）。
 - `node ../webapp-kit/tools/stability-smoke.mjs offline-answering`：PASS（5/5 gates）。
 - 無頭瀏覽器 E2E 實測（15/15 通過）：涵蓋 `zh-TW` 390×844 單手觸控區（全數 ≥44×44px、零水平溢位）、撥號／退格／接通／輸入時雙捲盤實際轉動／掛斷替換 `<textarea>` 節點清空復原棧並顯示「已經掛斷了」／`localStorage` 零使用者資料、麥克風拒權平滑降級並保留提示、「？」頂端分享鈕＋音效開關＋意見箱與 `#otherApps` 連結、`de` 長字與 `ar` RTL 零溢位、桌機 1280×800 雙欄配置、`file://` 直開 `offline.html` 互動正常、0 筆 `console.error`/`pageerror`。
-- 待辦：待 `gh-throttle.mjs` 冷卻結束後建倉推送至 `peterkuo/offline-answering`、啟用 GitHub Pages、驗收正式站、送入 `publish-app.mjs --publish --auto-queue` 投遞箱並補完最終線上網址紀錄。
+- 實機與線上待測項目：
+  - 本機網路對 `peterkuo.github.io` 逾時（`/offline-answering/` 與 `/webApps/` 皆逾時，屬環境網路限制），尚未於此環境直接驗證正式站 HTTP 200 畫面。
+  - 待實機驗收：iOS Safari / 主畫面版與 Android Chrome 的安全區留白、硬體靜音鍵對 Web Audio 合成音效影響、實際麥克風權限授權與即時聲波顯示、單手長時間握持手感。
+  - 轉正式版（移除 `Beta` 標記）前須通過 `webapp-kit/docs/PERSONA-QA.md` 5 角色黑盒假人驗貨。
+
+## 已知限制與下一步
+- 本機 `gh` OAuth token 缺 `workflow` scope，CI 自動化檔 `.github/workflows/verify.yml` 已暫移除；如需啟用 GitHub Actions 驗證，補授 `workflow` scope 後可從範本補回。
+- 下一步：由 `webApps` 專屬窗口執行 `node tools/directory-queue.mjs flush` 將 `offline-answering`（`v001 · Beta`）合併公告至公開目錄；並於手機實機掃描開啟正式網址複驗。
