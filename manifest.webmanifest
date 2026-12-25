@@ -1,0 +1,23 @@
+{
+  "name": "Offline Answering",
+  "short_name": "Offline Answering",
+  "description": "A quiet, zero-retention offline answering machine running 100% locally in your browser.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1c1a",
+  "theme_color": "#1b1c1a",
+  "icons": [
+    {
+      "src": "./icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

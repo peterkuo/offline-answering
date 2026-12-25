@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#1b1c1a">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Offline Answering — a quiet, zero-retention answering machine that runs 100% locally in your browser. Dial a number in your heart, type or watch a live mic waveform without recording, and hang up to erase everything.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Offline Answering">
+  <meta property="og:description" content="A quiet, zero-retention answering machine running 100% locally. No uploads, no recording, erased the moment you hang up.">
+  <meta property="og:url" content="https://peterkuo.github.io/offline-answering/">
+  <title>Offline Answering</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorNotice">Something went wrong.</span>
+    <button id="errorRecover" type="button" data-text="errorReload">Reset &amp; reload</button>
+  </div>
+  <main class="shell" data-state="idle">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle" data-text="appName">Offline Answering</strong>
+        <span class="meta-line" dir="ltr"><small id="version">v001</small> <small class="beta-tag">· Beta</small> <small class="author-tag">by TaiOne</small></span>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="machine" aria-label="Answering machine">
+      <div class="deck">
+        <div class="deck-status-row">
+          <span class="lamp-wrap">
+            <span class="lamp" aria-hidden="true"></span>
+            <span id="statusText" role="status" aria-live="polite" data-text="statusReady">Standby</span>
+          </span>
+          <span id="privacyBadge" class="privacy-badge" data-text="privacyBadge">Local only · Zero retention</span>
+        </div>
+
+        <div class="cassette-window" aria-hidden="true">
+          <div class="cassette-bridge"></div>
+          <svg class="cassette-svg" viewBox="0 0 320 116" width="320" height="116" focusable="false">
+            <rect x="6" y="6" width="308" height="104" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/>
+            <rect x="26" y="18" width="268" height="80" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.1" stroke-width="1"/>
+            <line x1="92" y1="90" x2="228" y2="90" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
+            <circle cx="96" cy="58" r="28" fill="none" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.2"/>
+            <circle cx="224" cy="58" r="28" fill="none" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.2"/>
+            <g id="reelLeft" class="reel" transform="translate(96 58)">
+              <circle r="17" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.4"/>
+              <circle r="6" fill="#d49a60" fill-opacity="0.9"/>
+              <line x1="0" y1="-17" x2="0" y2="-8" stroke="currentColor" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+              <line x1="14.7" y1="8.5" x2="6.9" y2="4" stroke="currentColor" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+              <line x1="-14.7" y1="8.5" x2="-6.9" y2="4" stroke="currentColor" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g id="reelRight" class="reel" transform="translate(224 58)">
+              <circle r="17" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.4"/>
+              <circle r="6" fill="#d49a60" fill-opacity="0.9"/>
+              <line x1="0" y1="-17" x2="0" y2="-8" stroke="currentColor" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+              <line x1="14.7" y1="8.5" x2="6.9" y2="4" stroke="currentColor" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+              <line x1="-14.7" y1="8.5" x2="-6.9" y2="4" stroke="currentColor" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <canvas id="waveformCanvas" width="320" height="116" hidden></canvas>
+        </div>
+
+        <div class="readout-row" dir="ltr">
+          <output id="dialDisplay" class="dial-display" aria-label="Number">— — —</output>
+          <output id="elapsedDisplay" class="elapsed-display" hidden>00:00</output>
+          <button id="backspaceBtn" class="icon-btn" type="button" aria-label="Delete digit" disabled>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 6H9l-6 6 6 6h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/>
+              <line x1="17" y1="9.5" x2="12" y2="14.5"/>
+              <line x1="12" y1="9.5" x2="17" y2="14.5"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="mode-switch" role="radiogroup" aria-label="Mode">
+          <button id="modeType" class="mode-btn" type="button" role="radio" aria-checked="true" data-mode="typing" data-text="modeTyping">Typing tape</button>
+          <button id="modeMic" class="mode-btn" type="button" role="radio" aria-checked="false" data-mode="mic" data-text="modeMic">Live waveform</button>
+        </div>
+        <p id="modeNote" class="mode-note" data-text="modeNoteTyping">No microphone permission needed. Tape advances while you type.</p>
+      </div>
+
+      <div class="console">
+        <div id="idlePanel" class="panel">
+          <div class="keypad" dir="ltr" role="group" aria-label="Keypad">
+            <button type="button" class="dial-key" data-digit="1"><span>1</span></button>
+            <button type="button" class="dial-key" data-digit="2"><span>2</span></button>
+            <button type="button" class="dial-key" data-digit="3"><span>3</span></button>
+            <button type="button" class="dial-key" data-digit="4"><span>4</span></button>
+            <button type="button" class="dial-key" data-digit="5"><span>5</span></button>
+            <button type="button" class="dial-key" data-digit="6"><span>6</span></button>
+            <button type="button" class="dial-key" data-digit="7"><span>7</span></button>
+            <button type="button" class="dial-key" data-digit="8"><span>8</span></button>
+            <button type="button" class="dial-key" data-digit="9"><span>9</span></button>
+            <button type="button" class="dial-key" data-digit="*"><span>*</span></button>
+            <button type="button" class="dial-key" data-digit="0"><span>0</span></button>
+            <button type="button" class="dial-key" data-digit="#"><span>#</span></button>
+          </div>
+          <button id="callBtn" class="primary-action call-btn" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>
+            </svg>
+            <span data-text="callAction">Call</span>
+          </button>
+        </div>
+
+        <div id="activePanel" class="panel" hidden>
+          <div id="tapeWrap" class="tape-wrap">
+            <label for="tapeInput" class="sr-only" data-text="tapeLabel">Message</label>
+            <textarea id="tapeInput" class="tape-input" rows="5" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Write here. Erased on hang-up…"></textarea>
+          </div>
+          <div id="micWrap" class="mic-wrap" hidden>
+            <p class="mic-caption" data-text="micLiveCaption">Real-time waveform only. Nothing is recorded, stored, or uploaded.</p>
+            <button id="micResumeBtn" class="ghost-btn" type="button" hidden data-text="micResume">Resume live waveform</button>
+          </div>
+          <button id="hangupBtn" class="primary-action hangup-btn" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 13c4.5-4.5 13.5-4.5 18 0l-2.5 3.5a1 1 0 0 1-1.3.2l-2.4-1.6a1 1 0 0 1-.4-.8V12.5a14 14 0 0 0-4.8 0v1.8a1 1 0 0 1-.4.8l-2.4 1.6a1 1 0 0 1-1.3-.2L3 13z"/>
+            </svg>
+            <span data-text="hangupAction">Hang up</span>
+          </button>
+        </div>
+
+        <div id="hungupPanel" class="panel hungup-panel" hidden>
+          <p id="hungupMessage" class="hungup-message" data-text="hungupMessage">Already hung up.</p>
+          <button id="resetBtn" class="ghost-btn" type="button" data-text="backStandby">Back to standby</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-header">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-box">
+      <button id="shareBtn" class="share-btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/>
+          <polyline points="7 8 12 3 17 8"/>
+          <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+        </svg>
+        <span data-text="shareApp">Share link</span>
+      </button>
+      <input id="shareUrlBox" class="share-url-box" type="text" readonly hidden aria-label="Share URL">
+    </div>
+
+    <div class="help-section">
+      <p data-text="helpDial"></p>
+      <p data-text="helpTyping"></p>
+      <p data-text="helpMic"></p>
+      <p data-text="helpHangup"></p>
+      <p data-text="helpPrivacy"></p>
+    </div>
+
+    <div class="prefs-section">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <button id="soundToggle" class="pref-toggle" type="button" aria-pressed="true">
+        <span data-text="soundLabel">Keypad &amp; tone sounds</span>
+        <strong id="soundState" data-text="soundOn">On</strong>
+      </button>
+      <p class="pref-hint" data-text="soundHint"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="offline-answering.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=offline-answering&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
