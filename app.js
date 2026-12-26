@@ -18,7 +18,6 @@ const backspaceBtn = el('backspaceBtn');
 const statusText = el('statusText');
 const modeTypeBtn = el('modeType');
 const modeMicBtn = el('modeMic');
-const modeNote = el('modeNote');
 const idlePanel = el('idlePanel');
 const activePanel = el('activePanel');
 const hungupPanel = el('hungupPanel');
@@ -60,6 +59,9 @@ let micStream = null;
 let micSource = null;
 let analyser = null;
 let waveData = null;
+let waveCssWidth = 320;
+let waveCssHeight = 88;
+let smoothedWaveGain = 3.2;
 
 function readPrefs() {
   const fallback = { schemaVersion: PREFS_VERSION, lang: null, sound: true };
@@ -126,7 +128,13 @@ function showToast(text) {
   clearTimeout(toastTimer);
   toastEl.textContent = text;
   toastEl.hidden = false;
+  if (typeof toastEl.showPopover === 'function') {
+    try { toastEl.showPopover(); } catch {}
+  }
   toastTimer = setTimeout(() => {
+    if (typeof toastEl.hidePopover === 'function') {
+      try { toastEl.hidePopover(); } catch {}
+    }
     toastEl.hidden = true;
     toastEl.textContent = '';
   }, 1800);
@@ -244,10 +252,14 @@ function playSoftClick() {
   } catch {}
 }
 
-function playRingAndBeep() {
+function playRing() {
   if (!soundEnabled) return;
   playTone([440, 480], 0.52, 0.032, 0, 'sine');
-  playTone([880], 0.42, 0.055, 0.88, 'sine');
+}
+
+function playBeep() {
+  if (!soundEnabled) return;
+  playTone([880], 0.42, 0.055, 0, 'sine');
 }
 
 function playHangupClack() {
@@ -310,14 +322,31 @@ function stopMicStream() {
   clearCanvas();
 }
 
+function syncWaveformCanvasSize() {
+  const rect = waveformCanvas.getBoundingClientRect();
+  const cssW = Math.max(1, Math.round(rect.width || waveformCanvas.clientWidth || 320));
+  const cssH = Math.max(1, Math.round(rect.height || waveformCanvas.clientHeight || 88));
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const pixelW = Math.max(1, Math.round(cssW * dpr));
+  const pixelH = Math.max(1, Math.round(cssH * dpr));
+  if (waveformCanvas.width !== pixelW || waveformCanvas.height !== pixelH) {
+    waveformCanvas.width = pixelW;
+    waveformCanvas.height = pixelH;
+  }
+  waveCssWidth = cssW;
+  waveCssHeight = cssH;
+  waveformCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function clearCanvas() {
-  waveformCtx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+  waveformCtx.clearRect(0, 0, waveCssWidth, waveCssHeight);
 }
 
 function drawIdleLine() {
+  syncWaveformCanvasSize();
   clearCanvas();
-  const w = waveformCanvas.width;
-  const h = waveformCanvas.height;
+  const w = waveCssWidth;
+  const h = waveCssHeight;
   waveformCtx.strokeStyle = 'rgba(212, 154, 96, 0.35)';
   waveformCtx.lineWidth = 1.5;
   waveformCtx.beginPath();
@@ -374,17 +403,29 @@ function stepAnimation() {
   if (appState === 'connected' && activeMode === 'mic') {
     waveformCanvas.hidden = false;
     if (analyser && waveData && micStream && !micPaused) {
+      syncWaveformCanvasSize();
       analyser.getByteTimeDomainData(waveData);
-      const w = waveformCanvas.width;
-      const h = waveformCanvas.height;
+      const w = waveCssWidth;
+      const h = waveCssHeight;
+      let peak = 0;
+      for (let i = 0; i < waveData.length; i++) {
+        const amp = Math.abs((waveData[i] - 128) / 128);
+        if (amp > peak) peak = amp;
+      }
+      // Dynamic soft gain lifts quiet midnight whispers without clipping loud speech.
+      const targetGain = peak > 0.005 ? Math.min(8, Math.max(2.6, 0.45 / peak)) : 2.6;
+      smoothedWaveGain = smoothedWaveGain * 0.8 + targetGain * 0.2;
       clearCanvas();
-      waveformCtx.strokeStyle = 'rgba(212, 154, 96, 0.92)';
-      waveformCtx.lineWidth = 2;
+      waveformCtx.strokeStyle = 'rgba(212, 154, 96, 0.94)';
+      waveformCtx.lineWidth = 1.85;
+      waveformCtx.lineJoin = 'round';
+      waveformCtx.lineCap = 'round';
       waveformCtx.beginPath();
       const slice = w / (waveData.length - 1);
       for (let i = 0; i < waveData.length; i++) {
-        const v = (waveData[i] - 128) / 128;
-        const y = h / 2 + v * (h * 0.42);
+        const raw = (waveData[i] - 128) / 128;
+        const shaped = Math.tanh(raw * smoothedWaveGain);
+        const y = h / 2 + shaped * (h * 0.42);
         const x = i * slice;
         if (i === 0) waveformCtx.moveTo(x, y);
         else waveformCtx.lineTo(x, y);
@@ -523,9 +564,8 @@ function updateUI() {
 
   modeTypeBtn.setAttribute('aria-checked', String(activeMode === 'typing'));
   modeMicBtn.setAttribute('aria-checked', String(activeMode === 'mic'));
-  modeTypeBtn.disabled = appState === 'hungup';
-  modeMicBtn.disabled = appState === 'hungup';
-  modeNote.textContent = activeMode === 'typing' ? t.modeNoteTyping : t.modeNoteMic;
+  modeTypeBtn.disabled = appState !== 'idle';
+  modeMicBtn.disabled = appState !== 'idle';
 
   tapeWrap.hidden = activeMode !== 'typing';
   micWrap.hidden = activeMode !== 'mic';
@@ -605,15 +645,16 @@ async function startCall() {
     if (appState !== 'connecting') return;
   }
 
-  playRingAndBeep();
+  playRing();
 
   beepTimer = setTimeout(() => {
     if (appState !== 'connecting') return;
+    playBeep();
     if (!statusSticky) {
       statusOverride = dict().statusBeep;
       updateUI();
     }
-  }, 860);
+  }, 880);
 
   connectTimer = setTimeout(() => {
     if (appState !== 'connecting') return;
@@ -625,6 +666,7 @@ async function startCall() {
     }, 500);
     updateUI();
     if (activeMode === 'typing') {
+      closeAudioLater(600);
       tapeInput.focus({ preventScroll: true });
     } else {
       kickAnimation();
@@ -797,10 +839,16 @@ document.addEventListener('keydown', event => {
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       deleteDigit();
-    } else if (event.key === 'Enter' && tag !== 'BUTTON') {
+    } else if (event.key === 'Enter' && (tag !== 'BUTTON' || event.target.classList.contains('dial-key') || event.target === backspaceBtn)) {
       event.preventDefault();
       startCall();
     }
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (appState === 'connected' && activeMode === 'mic' && (!micStream || micPaused)) {
+    drawIdleLine();
   }
 });
 

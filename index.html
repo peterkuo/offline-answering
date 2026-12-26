@@ -34,7 +34,7 @@
     <header class="topbar">
       <div class="title-group">
         <strong id="appTitle" data-text="appName">Offline Answering</strong>
-        <span class="meta-line" dir="ltr"><small id="version">v001</small> <small class="beta-tag">· Beta</small> <small class="author-tag">by TaiOne</small></span>
+        <span class="meta-line" dir="ltr"><small id="version">v002</small> <small class="beta-tag">· Beta</small> <small class="author-tag">by TaiOne</small></span>
       </div>
       <div class="top-controls">
         <select id="language" aria-label="Language"></select>
@@ -94,7 +94,6 @@
           <button id="modeType" class="mode-btn" type="button" role="radio" aria-checked="true" data-mode="typing" data-text="modeTyping">Typing tape</button>
           <button id="modeMic" class="mode-btn" type="button" role="radio" aria-checked="false" data-mode="mic" data-text="modeMic">Live waveform</button>
         </div>
-        <p id="modeNote" class="mode-note" data-text="modeNoteTyping">No microphone permission needed. Tape advances while you type.</p>
       </div>
 
       <div class="console">
@@ -146,7 +145,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-header">

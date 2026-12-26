@@ -22,6 +22,10 @@ if (offlineLink?.href && 'caches' in window && navigator.serviceWorker && URL.cr
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.altKey || event.shiftKey ||
       event.ctrlKey === event.metaKey || event.key.toLowerCase() !== 's') return;
+  const targetTag = event.target?.tagName;
+  if (targetTag === 'TEXTAREA' || targetTag === 'INPUT' || targetTag === 'SELECT') return;
+  const state = document.querySelector?.('.shell')?.dataset?.state;
+  if (state && state !== 'idle') return;
   const link = document.getElementById('offline');
   if (!link || !event.cancelable) return;
   event.preventDefault();

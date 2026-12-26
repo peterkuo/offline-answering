@@ -15,9 +15,9 @@
   - 捷徑與多份安裝：零留存工具無個人設定組合需保存，不適用 Siri 捷徑與多份資料隔離，故維持乾淨 `./` 入口。
 
 ## 檔案分工、資料保存、版本與快取機制
-- 核心檔案：`index.html`、`style.css`、`app.js`、`locales.js`（18 語系全翻譯）、`site.js`、`download.js`、`versions.js`、`sw.js`、`version.js`（`v001`）、`manifest.webmanifest`、`icons/app-{180,192,512}.png`、`offline.html`、`history/index.json`（`[]`）。
+- 核心檔案：`index.html`、`style.css`、`app.js`、`locales.js`（18 語系全翻譯）、`site.js`、`download.js`、`versions.js`、`sw.js`、`version.js`（`v002`）、`manifest.webmanifest`、`icons/app-{180,192,512}.png`、`offline.html`、`history/index.json`（`[]`）。
 - 儲存鍵：僅 `offline-answering.prefs`（`{ schemaVersion: 1, lang, sound }`），完整包覆 `try/catch` 並具損毀 JSON 自癒能力。使用者號碼、文字與麥克風串流 100% 僅留當下記憶體。
-- 預覽版號：首版 `v001`（畫面標記 `v001 · Beta`）。
+- 預覽版號：目前 `v002`（畫面標記 `v002 · Beta`）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
 - `node tools/offline.mjs` 產生完全自包含的 `offline.html`（內含完整 MIT `LICENSE`，排除 `site.js`／`download.js`／`versions.js`，僅白名單放行 `#feedback` 與 `#otherApps` 兩個外部連結）。
@@ -39,6 +39,11 @@
 - Google Search Console：尚未設定驗證標籤（首版不沿用其他網站驗證碼）。
 
 ## 已測項目與結果、實機待測項目
+- **2026-12-26 `v002` 評審修繕（依 `docs/REVIEW.md` Top 3 與關鍵 Bug）**：
+  - 手機首屏與通話中機頭收斂：移除主機面 `#modeNote` 佔位段落，收緊 `--top-gap`、`.deck`、`.cassette-window`（待機 88px／通話中 68px）與 `.keypad` 高度，通話中自動隱藏 `.mode-switch` 防誤觸；390×664 實測 `#callBtn` 底緣 592px、通話中 `#hangupBtn` 底緣 470px，皆免捲動直接可點且所有觸控熱區 ≥ 44px、零水平溢位。
+  - 波形與音效修復：`#waveformCanvas` 動態適配 `devicePixelRatio` 並加入深夜低語動態軟增益（`Math.tanh` 限幅）；拆出 `playRing()` / `playBeep()` 改由 `beepTimer`（880ms）觸發 880Hz 嗶聲，徹底消除提前掛斷後幽靈嗶聲，並於打字模式接通後延遲回收 `AudioContext`。
+  - 鍵盤流與 R098 Top Layer Toast：`download.js` 在 `#tapeInput` 聚焦或非 `idle` 狀態下不再攔截 `Ctrl+S` / `⌘S`；`app.js` 支援點擊 `.dial-key`／`#backspaceBtn` 後按 `Enter` 直接撥出；`#toast` 改為 `popover="manual"`，在「？」`<dialog>` 內點擊分享連結也能浮於最上層。
+  - 驗證結果：`node tools/offline.mjs` 重建離線版、`node --test tools/verify.mjs` 20/20 PASS、`stability-lint` 0 error / 0 warn、`stability-smoke` 5/5 gates PASS、390×664 無頭瀏覽器 CDP E2E 全數通過（0 error）。
 - `node tools/icons.mjs`：已產生原創極簡雙捲盤卡帶圖示（`180`/`192`/`512` PNG）。
 - `node tools/offline.mjs`：已產生可獨立離線執行的 `offline.html`。
 - `node --test tools/verify.mjs`：20/20 通過（含零留存靜態守衛、18 語系、`directory-names.json`、R042 `#otherApps` 與意見箱白名單、`site.js` 更新防護）。

@@ -2,7 +2,7 @@
 
 Live site: [https://peterkuo.github.io/offline-answering/](https://peterkuo.github.io/offline-answering/) · [All apps by TaiOne](https://peterkuo.github.io/webApps/)
 
-A quiet, zero-retention answering machine running **100% locally** in your browser for iPhone, iPad, Android phones and tablets, and desktop browsers. Current release: **`v001 · Beta`**.
+A quiet, zero-retention answering machine running **100% locally** in your browser for iPhone, iPad, Android phones and tablets, and desktop browsers. Current release: **`v002 · Beta`**.
 
 Dial a number in your heart (optional — visual and synthesized DTMF tone only, nothing is ever called), wait for the beep, and choose either:
 

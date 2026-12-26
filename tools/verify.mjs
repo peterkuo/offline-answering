@@ -48,15 +48,21 @@ test('one portable file with same version and full license', () => {
   assert.match(read('index.html'), /href="\.\/offline.html" download=/);
 });
 
-test('keyboard shortcuts trigger the download link', () => {
-  let keydown, calls = 0;
+test('keyboard shortcuts trigger the download link only when idle outside inputs', () => {
+  let keydown, calls = 0, state = 'idle';
   runInNewContext(read('download.js'), {document:{
     addEventListener(type,fn) { if (type==='keydown') keydown=fn; },
-    getElementById(id) { assert.equal(id,'offline');return {click(){calls++;}}; }
+    getElementById(id) { assert.equal(id,'offline');return {click(){calls++;}}; },
+    querySelector(sel) { return sel === '.shell' ? { dataset: { state } } : null; }
   }});
   for (const [ctrlKey,metaKey] of [[false,true],[true,false],[false,false]]) {
     keydown({ctrlKey,metaKey,key:'s',cancelable:true,preventDefault(){}});
   }
+  assert.equal(calls,2);
+  // Typing in textarea or during an active call must not trigger offline download
+  keydown({ctrlKey:true,metaKey:false,key:'s',target:{tagName:'TEXTAREA'},cancelable:true,preventDefault(){}});
+  state = 'connected';
+  keydown({ctrlKey:true,metaKey:false,key:'s',cancelable:true,preventDefault(){}});
   assert.equal(calls,2);
 });
 
